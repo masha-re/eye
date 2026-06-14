@@ -1,0 +1,2359 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🎨 드로잉 연습 & 피드백</title>
+  <style>
+    /* ============================================================
+       CSS Custom Properties — 다크 테마 색상 시스템
+       ============================================================ */
+    :root {
+      --bg-primary: #0f0f1a;
+      --bg-secondary: #1a1a2e;
+      --bg-tertiary: #252540;
+      --surface: #2a2a45;
+      --accent-primary: #6c5ce7;
+      --accent-secondary: #a29bfe;
+      --accent-glow: rgba(108, 92, 231, 0.3);
+      --text-primary: #e8e8f0;
+      --text-secondary: #9090b0;
+      --text-muted: #606080;
+      --success: #00cec9;
+      --warning: #fdcb6e;
+      --danger: #e17055;
+      --canvas-bg: #ffffff;
+      --canvas-border: rgba(108, 92, 231, 0.4);
+      --overlay-tint: rgba(231, 76, 60, 0.7);
+      --header-height: 56px;
+      --toolbar-height: 52px;
+      --zoom-bar-height: 44px;
+      --font-family: 'Segoe UI', 'Apple SD Gothic Neo', system-ui, sans-serif;
+    }
+
+    /* ============================================================
+       기본 리셋 및 전역 스타일
+       ============================================================ */
+    *, *::before, *::after {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      font-family: var(--font-family);
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      outline: none;
+      transition: all 200ms ease;
+    }
+
+    input[type="range"] {
+      cursor: pointer;
+      accent-color: var(--accent-primary);
+    }
+
+    input[type="color"] {
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      width: 32px;
+      height: 32px;
+      padding: 0;
+    }
+
+    /* ============================================================
+       앱 전체 레이아웃
+       ============================================================ */
+    #app {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      width: 100vw;
+    }
+
+    /* ---- Header ---- */
+    #header {
+      height: var(--header-height);
+      background: var(--bg-secondary);
+      display: flex;
+      align-items: center;
+      padding: 0 20px;
+      border-bottom: 1px solid var(--surface);
+      flex-shrink: 0;
+      gap: 12px;
+    }
+
+    #header .logo {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--accent-secondary);
+      letter-spacing: -0.5px;
+    }
+
+    #header .subtitle {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    /* ---- Toolbar ---- */
+    #toolbar {
+      height: var(--toolbar-height);
+      background: var(--bg-tertiary);
+      display: flex;
+      align-items: center;
+      padding: 0 16px;
+      gap: 10px;
+      flex-shrink: 0;
+      border-bottom: 1px solid var(--surface);
+      flex-wrap: wrap;
+      overflow-x: auto;
+    }
+
+    .tool-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0 10px;
+      border-right: 1px solid var(--surface);
+      white-space: nowrap;
+    }
+
+    .tool-group:last-child {
+      border-right: none;
+    }
+
+    .tool-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    /* ---- Tool Buttons ---- */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      background: var(--surface);
+      color: var(--text-primary);
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background: var(--accent-glow);
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(108, 92, 231, 0.25);
+    }
+
+    .btn:active {
+      transform: translateY(0);
+    }
+
+    .btn.active {
+      background: var(--accent-primary);
+      color: #fff;
+      box-shadow: 0 0 12px var(--accent-glow);
+    }
+
+    .btn-icon {
+      width: 36px;
+      height: 36px;
+      padding: 0;
+      font-size: 16px;
+      border-radius: 8px;
+    }
+
+    .btn-accent {
+      background: var(--accent-primary);
+      color: #fff;
+    }
+    .btn-accent:hover {
+      background: #7d6ff0;
+      box-shadow: 0 4px 16px var(--accent-glow);
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      color: #fff;
+    }
+
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 12px;
+    }
+
+    /* ---- Slider Row ---- */
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .slider-row input[type="range"] {
+      width: 80px;
+      height: 4px;
+    }
+
+    .slider-val {
+      font-size: 12px;
+      color: var(--text-secondary);
+      min-width: 36px;
+      text-align: center;
+    }
+
+    /* ---- Color Palette ---- */
+    .color-palette {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .color-swatch {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: all 150ms ease;
+    }
+    .color-swatch:hover {
+      transform: scale(1.15);
+      border-color: var(--text-primary);
+    }
+    .color-swatch.active {
+      border-color: var(--accent-primary);
+      box-shadow: 0 0 10px var(--accent-glow);
+    }
+
+    /* ============================================================
+       메인 영역 (2-패널)
+       ============================================================ */
+    #main-area {
+      flex: 1;
+      display: flex;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* ---- Panel ---- */
+    .panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-secondary);
+      border: 1px solid var(--surface);
+      min-width: 0;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 14px;
+      background: var(--bg-tertiary);
+      border-bottom: 1px solid var(--surface);
+      gap: 8px;
+      flex-shrink: 0;
+      min-height: 44px;       /* 양쪽 패널 헤더 최소 높이를 동일하게 */
+    }
+
+    .panel-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .panel-header .btn-group {
+      display: flex;
+      gap: 4px;
+    }
+
+    /* ---- Canvas Container ---- */
+    .canvas-container {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      background: repeating-conic-gradient(var(--surface) 0% 25%, var(--bg-tertiary) 0% 50%) 50% / 20px 20px;
+      cursor: crosshair;
+      touch-action: none;  /* 터치 디바이스에서 스크롤/줌 방지 */
+    }
+
+    .canvas-container.panning {
+      cursor: grab;
+    }
+    .canvas-container.panning:active {
+      cursor: grabbing;
+    }
+
+    .canvas-container.drag-over {
+      box-shadow: inset 0 0 0 3px var(--accent-primary);
+    }
+
+    .canvas-container canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      image-rendering: auto;
+    }
+
+    /* 배경 캔버스는 드로잉 캔버스 아래에 배치 */
+    #bg-canvas {
+      z-index: 1;
+    }
+    #drawing-canvas {
+      z-index: 2;
+    }
+
+    /* ---- Zoom Bar ---- */
+    .zoom-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      background: var(--bg-tertiary);
+      border-top: 1px solid var(--surface);
+      flex-shrink: 0;
+      height: var(--zoom-bar-height);
+    }
+
+    .zoom-bar input[type="range"] {
+      flex: 1;
+      max-width: 200px;
+    }
+
+    .zoom-bar .zoom-value {
+      font-size: 13px;
+      color: var(--text-secondary);
+      min-width: 48px;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .zoom-bar .zoom-icon {
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+
+    /* ---- Drawing panel specific ---- */
+    #drawing-panel .canvas-container {
+      position: relative;
+    }
+
+    /* ============================================================
+       비교 모드 오버레이
+       ============================================================ */
+    #compare-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 100;
+      background: var(--bg-primary);
+      display: none;
+      flex-direction: column;
+      animation: overlayFadeIn 400ms cubic-bezier(0.22, 0.61, 0.36, 1);
+    }
+
+    #compare-overlay.visible {
+      display: flex;
+    }
+
+    @keyframes overlayFadeIn {
+      from { opacity: 0; transform: scale(0.96); }
+      to   { opacity: 1; transform: scale(1); }
+    }
+
+    #compare-canvas-wrap {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #compare-canvas-wrap canvas {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+    }
+
+    /* 비교 모드 슬라이더 핸들 */
+    .compare-handle {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 4px;
+      background: var(--accent-primary);
+      cursor: ew-resize;
+      z-index: 10;
+    }
+    .compare-handle::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--accent-primary);
+      border: 2px solid #fff;
+    }
+
+    /* 비교 모드 컨트롤 바 */
+    #compare-controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 20px;
+      background: var(--bg-tertiary);
+      border-top: 1px solid var(--surface);
+      flex-shrink: 0;
+      flex-wrap: wrap;
+    }
+
+    #compare-controls .mode-btns {
+      display: flex;
+      gap: 4px;
+    }
+
+    #compare-controls label {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    /* 피드백 영역 */
+    #feedback-area {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 20px;
+      background: var(--bg-secondary);
+      border-top: 1px solid var(--surface);
+      flex-shrink: 0;
+    }
+
+    #feedback-area textarea {
+      flex: 1;
+      background: var(--bg-tertiary);
+      border: 1px solid var(--surface);
+      border-radius: 6px;
+      color: var(--text-primary);
+      padding: 6px 10px;
+      font-family: inherit;
+      font-size: 13px;
+      resize: none;
+      height: 34px;
+    }
+
+    .star-rating {
+      display: flex;
+      gap: 2px;
+      font-size: 24px;
+    }
+
+    .star-rating .star {
+      cursor: pointer;
+      color: var(--text-muted);
+      transition: color 150ms ease;
+    }
+
+    .star-rating .star.active,
+    .star-rating .star:hover {
+      color: var(--warning);
+    }
+
+    /* ============================================================
+       배경 이미지 패널 내 컨트롤 (드로잉 패널 헤더에 통합)
+       ============================================================ */
+    .bg-controls {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .bg-opacity-slider {
+      width: 60px !important;
+    }
+
+    /* ============================================================
+       반응형
+       ============================================================ */
+    @media (max-width: 768px) {
+      #main-area {
+        flex-direction: column;
+      }
+      #toolbar {
+        height: auto;
+        min-height: var(--toolbar-height);
+        padding: 6px 10px;
+      }
+      .tool-group {
+        border-right: none;
+      }
+      #header {
+        padding: 0 10px;
+        height: 48px;
+      }
+      #header .logo {
+        font-size: 18px;
+      }
+      #header .subtitle {
+        display: none;
+      }
+    }
+
+    /* ============================================================
+       유틸리티
+       ============================================================ */
+    .hidden {
+      display: none !important;
+    }
+
+    .sep {
+      width: 1px;
+      height: 20px;
+      background: var(--surface);
+      margin: 0 4px;
+    }
+
+  </style>
+</head>
+<body>
+
+<!-- ============================================================
+     앱 구조
+     ============================================================ -->
+<div id="app">
+
+  <!-- ---- Header ---- -->
+  <header id="header">
+    <span class="logo">🎨 드로잉 연습</span>
+    <span class="subtitle">레퍼런스를 보며 따라 그리고, 겹쳐 비교하며 스스로 피드백하세요</span>
+  </header>
+
+  <!-- ---- Toolbar ---- -->
+  <div id="toolbar">
+    <!-- 이미지 관련 -->
+    <div class="tool-group">
+      <button class="btn btn-sm" id="btn-load-reference" aria-label="레퍼런스 이미지 불러오기">📁 레퍼런스 불러오기</button>
+      <select id="example-select" class="btn btn-sm" aria-label="예제 선택" style="background:var(--surface);color:var(--text-primary);border:none;padding:6px 10px;border-radius:8px;font-size:12px;">
+        <option value="-1">🖼 예제 선택 ▾</option>
+      </select>
+    </div>
+
+    <div class="sep"></div>
+
+    <!-- 도구 선택 -->
+    <div class="tool-group">
+      <button class="btn btn-icon active" id="btn-pencil" data-tool="pencil" aria-label="연필 도구" title="연필 (자유 드로잉)">✏️</button>
+      <button class="btn btn-icon" id="btn-eraser" data-tool="eraser" aria-label="지우개 도구" title="지우개">🧹</button>
+    </div>
+
+    <div class="sep"></div>
+
+    <!-- 선 굵기 -->
+    <div class="tool-group">
+      <span class="tool-label">굵기</span>
+      <div class="slider-row">
+        <input type="range" id="line-width-slider" min="1" max="20" value="3" step="0.5" aria-label="선 굵기">
+        <span class="slider-val" id="line-width-val">3px</span>
+      </div>
+    </div>
+
+    <div class="sep"></div>
+
+    <!-- 색상 팔레트 -->
+    <div class="tool-group">
+      <span class="tool-label">색상</span>
+      <div class="color-palette" id="color-palette"></div>
+      <input type="color" id="custom-color" value="#000000" aria-label="커스텀 색상" title="커스텀 색상">
+    </div>
+
+    <div class="sep"></div>
+
+    <!-- 액션 버튼 -->
+    <div class="tool-group">
+      <button class="btn btn-sm" id="btn-undo" aria-label="실행취소 (Ctrl+Z)">↩ 실행취소</button>
+      <button class="btn btn-sm" id="btn-redo" aria-label="다시실행 (Ctrl+Y)">↪ 다시실행</button>
+      <button class="btn btn-sm" id="btn-clear" aria-label="전체 지우기">🗑 전체 지우기</button>
+    </div>
+
+    <div class="sep"></div>
+
+    <!-- 메인 액션 -->
+    <div class="tool-group">
+      <button class="btn btn-accent" id="btn-compare" aria-label="비교하기">🔍 비교하기</button>
+      <button class="btn btn-sm" id="btn-save" aria-label="드로잉 저장 (PNG)">💾 저장하기</button>
+    </div>
+  </div>
+
+  <!-- ---- Main Area (2-패널) ---- -->
+  <div id="main-area">
+
+    <!-- 왼쪽: 레퍼런스 패널 -->
+    <div class="panel" id="reference-panel">
+      <div class="panel-header">
+        <span class="panel-title">📷 레퍼런스</span>
+        <span style="font-size:11px;color:var(--text-muted)">드래그 앤 드롭으로 이미지 업로드</span>
+      </div>
+      <div class="canvas-container" id="ref-container">
+        <canvas id="reference-canvas"></canvas>
+      </div>
+      <div class="zoom-bar" id="ref-zoom-bar">
+        <span class="zoom-icon">🔍</span>
+        <button class="btn btn-sm btn-icon" id="ref-zoom-out" aria-label="레퍼런스 축소" title="축소">−</button>
+        <input type="range" id="ref-zoom-slider" min="25" max="400" value="100" step="5" aria-label="레퍼런스 줌">
+        <button class="btn btn-sm btn-icon" id="ref-zoom-in" aria-label="레퍼런스 확대" title="확대">+</button>
+        <span class="zoom-value" id="ref-zoom-value">100%</span>
+        <button class="btn btn-sm" id="ref-zoom-fit" aria-label="맞춤">맞춤</button>
+      </div>
+    </div>
+
+    <!-- 오른쪽: 드로잉 패널 -->
+    <div class="panel" id="drawing-panel">
+      <div class="panel-header">
+        <span class="panel-title">✏️ 내 드로잉</span>
+        <div class="bg-controls">
+          <button class="btn btn-sm" id="btn-bg-load" aria-label="배경 이미지 로드">📁 배경 로드</button>
+          <button class="btn btn-sm" id="btn-bg-copy-ref" aria-label="레퍼런스를 배경으로 복사">📋 레퍼런스 복사</button>
+          <button class="btn btn-sm btn-icon" id="btn-bg-toggle" aria-label="배경 표시/숨기기" title="배경 표시/숨기기">👁</button>
+          <input type="range" class="bg-opacity-slider" id="bg-opacity-slider" min="0" max="100" value="30" aria-label="배경 투명도" title="배경 투명도">
+          <button class="btn btn-sm" id="btn-bg-remove" aria-label="배경 제거" title="배경 제거">✕</button>
+        </div>
+      </div>
+      <div class="canvas-container" id="draw-container">
+        <canvas id="bg-canvas"></canvas>
+        <canvas id="drawing-canvas"></canvas>
+      </div>
+      <div class="zoom-bar" id="draw-zoom-bar">
+        <span class="zoom-icon">🔍</span>
+        <button class="btn btn-sm btn-icon" id="draw-zoom-out" aria-label="드로잉 축소" title="축소">−</button>
+        <input type="range" id="draw-zoom-slider" min="25" max="400" value="100" step="5" aria-label="드로잉 줌">
+        <button class="btn btn-sm btn-icon" id="draw-zoom-in" aria-label="드로잉 확대" title="확대">+</button>
+        <span class="zoom-value" id="draw-zoom-value">100%</span>
+        <button class="btn btn-sm" id="draw-zoom-fit" aria-label="맞춤">맞춤</button>
+      </div>
+    </div>
+
+    <!-- ---- 비교 모드 오버레이 ---- -->
+    <div id="compare-overlay">
+      <div id="compare-canvas-wrap">
+        <canvas id="overlay-canvas"></canvas>
+        <div class="compare-handle hidden" id="compare-handle"></div>
+      </div>
+      <div id="compare-controls">
+        <span style="font-size:13px;font-weight:600;color:var(--accent-secondary)">🔍 비교 모드</span>
+        <div class="mode-btns">
+          <button class="btn btn-sm active" id="cmp-mode-overlay" data-mode="overlay">반투명 오버레이</button>
+          <button class="btn btn-sm" id="cmp-mode-slider" data-mode="slider">좌우 슬라이더</button>
+          <button class="btn btn-sm" id="cmp-mode-blink" data-mode="blink">깜빡이기</button>
+          <button class="btn btn-sm" id="cmp-mode-side" data-mode="sidebyside">나란히 보기</button>
+        </div>
+        <label id="cmp-opacity-label">투명도</label>
+        <input type="range" id="cmp-opacity-slider" min="0" max="100" value="50" aria-label="오버레이 투명도" style="width:100px;">
+        <span class="slider-val" id="cmp-opacity-val">50%</span>
+        <div style="flex:1;"></div>
+        <button class="btn btn-sm btn-danger" id="btn-redraw">🔄 다시 그리기</button>
+        <button class="btn btn-sm" id="btn-exit-compare">✕ 비교 종료</button>
+      </div>
+      <div id="feedback-area">
+        <span style="font-size:12px;color:var(--text-muted);white-space:nowrap;">자가 평가:</span>
+        <div class="star-rating" id="star-rating">
+          <span class="star" data-star="1">★</span>
+          <span class="star" data-star="2">★</span>
+          <span class="star" data-star="3">★</span>
+          <span class="star" data-star="4">★</span>
+          <span class="star" data-star="5">★</span>
+        </div>
+        <textarea id="feedback-memo" placeholder="메모를 입력하세요 (예: 꼭짓점 위치가 조금 어긋남)"></textarea>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ============================================================
+     숨겨진 파일 입력
+     ============================================================ -->
+<input type="file" id="ref-file-input" accept="image/*" class="hidden">
+<input type="file" id="bg-file-input" accept="image/*" class="hidden">
+
+<!-- ============================================================
+     JavaScript — DrawingApp 클래스
+     ============================================================ -->
+<script>
+'use strict';
+
+/**
+ * 드로잉 연습 & 피드백 앱
+ * - 왼쪽 레퍼런스 패널 + 오른쪽 드로잉 캔버스
+ * - 양쪽 줌/패닝, 배경 이미지, 비교 모드, 실행취소/다시실행
+ */
+class DrawingApp {
+
+  constructor() {
+    // ==================================================================
+    // DOM 참조
+    // ==================================================================
+    this.refContainer  = document.getElementById('ref-container');
+    this.refCanvas     = document.getElementById('reference-canvas');
+    this.refCtx        = this.refCanvas.getContext('2d');
+
+    this.drawContainer = document.getElementById('draw-container');
+    this.bgCanvas      = document.getElementById('bg-canvas');
+    this.bgCtx         = this.bgCanvas.getContext('2d');
+    this.drawCanvas    = document.getElementById('drawing-canvas');
+    this.drawCtx       = this.drawCanvas.getContext('2d');
+
+    this.overlayCanvas = document.getElementById('overlay-canvas');
+    this.overlayCtx    = this.overlayCanvas.getContext('2d');
+    this.compareOverlay = document.getElementById('compare-overlay');
+
+    this.toolbar       = document.getElementById('toolbar');
+    this.mainArea      = document.getElementById('main-area');
+
+    // 비교 모드 핸들
+    this.compareHandle = document.getElementById('compare-handle');
+
+    // ==================================================================
+    // 논리적 캔버스 크기 (CSS 픽셀 기준, 실제 내부 해상도는 DPR 배율)
+    // ==================================================================
+    this.logicalW = 800;
+    this.logicalH = 600;
+
+    // ==================================================================
+    // 오프스크린 캔버스 — 드로잉 데이터를 1:1 논리 해상도로 저장
+    // ==================================================================
+    this.offscreen = document.createElement('canvas');
+    this.offscreenCtx = this.offscreen.getContext('2d');
+
+    // ==================================================================
+    // 줌/패닝 상태
+    // ==================================================================
+    this.refZoom  = { scale: 1.0, panX: 0, panY: 0 };
+    this.drawZoom = { scale: 1.0, panX: 0, panY: 0 };
+
+    // ==================================================================
+    // 드로잉 도구 상태
+    // ==================================================================
+    this.currentTool  = 'pencil';   // 'pencil' | 'eraser'
+    this.lineWidth    = 3;
+    this.strokeColor  = '#000000';
+
+    // ==================================================================
+    // 드로잉 상호작용 상태
+    // ==================================================================
+    this.isDrawing    = false;
+    this.lastPoint    = null;
+    this.isPanning    = false;
+    this.panStart     = null;
+    this.spaceHeld    = false;
+    this.preSpaceTool = 'pencil';
+
+    // ==================================================================
+    // 실행취소 / 다시실행
+    // ==================================================================
+    this.undoStack = [];
+    this.redoStack = [];
+    this.maxUndo   = 30;
+
+    // ==================================================================
+    // 배경 이미지 상태
+    // ==================================================================
+    this.bgImage   = null;    // Image 객체
+    this.bgOpacity = 0.3;     // 기본 30%
+    this.bgVisible = true;
+
+    // ==================================================================
+    // 레퍼런스 이미지 상태
+    // ==================================================================
+    this.refImage    = null;  // 사용자 업로드 이미지 (Image)
+    this.refExample  = 0;     // 현재 선택된 예제 인덱스 (0~4), -1 = 커스텀 이미지
+
+    // ==================================================================
+    // 비교 모드 상태
+    // ==================================================================
+    this.isCompareMode  = false;
+    this.compareMode    = 'overlay';  // 'overlay' | 'slider' | 'blink' | 'sidebyside'
+    this.compareOpacity = 0.5;
+    this.blinkTimer     = null;
+    this.blinkShowRef   = true;
+
+    // 슬라이더 비교용
+    this.sliderSplitX   = 0.5; // 0~1 비율
+
+    // ==================================================================
+    // 자가 평가
+    // ==================================================================
+    this.feedbackStars = 0;
+  }
+
+  // ====================================================================
+  // 초기화
+  // ====================================================================
+  init() {
+    this.setupCanvases();
+    this.setupColorPalette();
+    this.setupExamples();
+    this.bindEvents();
+    this.bindZoomControls();
+    this.bindCompareControls();
+
+    // 초기 렌더링
+    this.renderReference();
+    this.resize();
+
+    // 윈도우 리사이즈 감지
+    window.addEventListener('resize', () => this.resize());
+
+    // 단축키
+    document.addEventListener('keydown', (e) => this.handleKeyboard(e));
+  }
+
+  // ====================================================================
+  // 캔버스 크기 설정 (DPR 고려)
+  // ====================================================================
+  setupCanvases() {
+    // 컨테이너 크기에 기반한 논리 크기 계산
+    this.updateLogicalSize();
+
+    const dpr = window.devicePixelRatio || 1;
+    const w = this.logicalW;
+    const h = this.logicalH;
+
+    // 레퍼런스 캔버스
+    this.refCanvas.width  = w * dpr;
+    this.refCanvas.height = h * dpr;
+    this.refCanvas.style.width  = w + 'px';
+    this.refCanvas.style.height = h + 'px';
+
+    // 배경 캔버스 (드로잉 패널)
+    this.bgCanvas.width  = w * dpr;
+    this.bgCanvas.height = h * dpr;
+    this.bgCanvas.style.width  = w + 'px';
+    this.bgCanvas.style.height = h + 'px';
+
+    // 드로잉 캔버스
+    this.drawCanvas.width  = w * dpr;
+    this.drawCanvas.height = h * dpr;
+    this.drawCanvas.style.width  = w + 'px';
+    this.drawCanvas.style.height = h + 'px';
+
+    // 오버레이 캔버스 (비교용) — 메인 영역 크기로
+    this.overlayCanvas.style.width  = '100%';
+    this.overlayCanvas.style.height = '100%';
+
+    // 오프스크린 캔버스 — 논리 해상도로만 (DPR 적용 안 함, 순수 데이터 저장용)
+    // ※ 배경을 흰색으로 채우지 않고 투명하게 유지 → 아래쪽 bgCanvas가 보이게 함
+    this.offscreen.width  = w;
+    this.offscreen.height = h;
+    this.offscreenCtx.clearRect(0, 0, w, h);
+
+    // 초기 상태 저장 (빈 캔버스)
+    this.saveState();
+  }
+
+  // ====================================================================
+  // 컨테이너 크기 기반 논리 크기 계산
+  // ====================================================================
+  updateLogicalSize() {
+    const refRect = this.refContainer.getBoundingClientRect();
+    // 패딩을 약간 두고, 4:3 비율 유지
+    const availW = refRect.width - 20;
+    const availH = refRect.height - 20;
+
+    if (availW / availH > 4/3) {
+      // 높이에 맞춤
+      this.logicalH = Math.floor(availH);
+      this.logicalW = Math.floor(this.logicalH * 4 / 3);
+    } else {
+      // 너비에 맞춤
+      this.logicalW = Math.floor(availW);
+      this.logicalH = Math.floor(this.logicalW * 3 / 4);
+    }
+
+    // 최소 크기 보장
+    this.logicalW = Math.max(300, this.logicalW);
+    this.logicalH = Math.max(225, this.logicalH);
+  }
+
+  // ====================================================================
+  // 리사이즈 처리
+  // ====================================================================
+  resize() {
+    const oldW = this.logicalW;
+    const oldH = this.logicalH;
+
+    this.updateLogicalSize();
+
+    // 크기가 변경된 경우에만 재설정
+    if (this.logicalW !== oldW || this.logicalH !== oldH) {
+      // 오프스크린 데이터 보존을 위해 기존 데이터를 새 크기로 복사
+      const oldOffscreen = document.createElement('canvas');
+      oldOffscreen.width = oldW;
+      oldOffscreen.height = oldH;
+      const oldCtx = oldOffscreen.getContext('2d');
+      oldCtx.drawImage(this.offscreen, 0, 0);
+
+      this.offscreen.width  = this.logicalW;
+      this.offscreen.height = this.logicalH;
+      this.offscreenCtx.clearRect(0, 0, this.logicalW, this.logicalH);
+      this.offscreenCtx.drawImage(oldOffscreen, 0, 0, oldW, oldH, 0, 0, this.logicalW, this.logicalH);
+    }
+
+    this.setupCanvases();
+    this.renderReference();
+    this.renderBackground();
+    this.renderDrawing();
+
+    if (this.isCompareMode) {
+      this.setupOverlayCanvas();
+      this.renderCompareOverlay();
+    }
+  }
+
+  // ====================================================================
+  // 색상 팔레트 설정
+  // ====================================================================
+  setupColorPalette() {
+    const colors = [
+      '#000000', '#ffffff', '#e74c3c', '#e67e22',
+      '#f1c40f', '#2ecc71', '#1abc9c', '#3498db',
+      '#9b59b6', '#95a5a6'
+    ];
+
+    const palette = document.getElementById('color-palette');
+    colors.forEach((color, i) => {
+      const swatch = document.createElement('span');
+      swatch.className = 'color-swatch' + (i === 0 ? ' active' : '');
+      swatch.style.backgroundColor = color;
+      // 흰색은 테두리 표시
+      if (color === '#ffffff') swatch.style.border = '2px solid #9090b0';
+      swatch.dataset.color = color;
+      swatch.addEventListener('click', () => this.setColor(color));
+      palette.appendChild(swatch);
+    });
+
+    // 커스텀 컬러 피커
+    const customPicker = document.getElementById('custom-color');
+    customPicker.value = '#000000';
+    customPicker.addEventListener('input', () => {
+      this.setColor(customPicker.value);
+      // 팔레트 활성화 해제
+      document.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('active'));
+    });
+  }
+
+  // ====================================================================
+  // 색상 설정
+  // ====================================================================
+  setColor(color) {
+    this.strokeColor = color;
+    document.getElementById('custom-color').value = color;
+
+    // 팔레트 스와치 업데이트
+    document.querySelectorAll('.color-swatch').forEach(s => {
+      s.classList.toggle('active', s.dataset.color === color);
+    });
+  }
+
+  // ====================================================================
+  // 내장 예제 이미지 생성
+  // ====================================================================
+  setupExamples() {
+    const select = document.getElementById('example-select');
+
+    this.examples = [
+      { name: '⭐ 별 모양', draw: (ctx, w, h) => this.drawStarExample(ctx, w, h) },
+      { name: '❤️ 하트 모양', draw: (ctx, w, h) => this.drawHeartExample(ctx, w, h) },
+      { name: '🐱 고양이 실루엣', draw: (ctx, w, h) => this.drawCatExample(ctx, w, h) },
+      { name: '🌳 나무', draw: (ctx, w, h) => this.drawTreeExample(ctx, w, h) },
+      { name: '🏠 집', draw: (ctx, w, h) => this.drawHouseExample(ctx, w, h) },
+    ];
+
+    this.examples.forEach((ex, i) => {
+      const opt = document.createElement('option');
+      opt.value = i;
+      opt.textContent = ex.name;
+      select.appendChild(opt);
+    });
+
+    select.addEventListener('change', () => {
+      const idx = parseInt(select.value);
+      if (idx >= 0) {
+        this.selectExample(idx);
+      }
+    });
+
+    // 첫 번째 예제를 기본으로 선택
+    this.selectExample(0);
+  }
+
+  // ====================================================================
+  // 예제 선택
+  // ====================================================================
+  selectExample(index) {
+    this.refExample = index;
+    this.refImage = null;  // 커스텀 이미지 제거
+    document.getElementById('example-select').value = index;
+    // 맞춤으로 리셋
+    this.zoomFit('reference');
+    this.renderReference();
+  }
+
+  // ====================================================================
+  // 레퍼런스 이미지 로드 (파일)
+  // ====================================================================
+  loadReferenceImage(file) {
+    if (!file || !file.type.startsWith('image/')) {
+      alert('이미지 파일만 업로드할 수 있습니다.');
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        this.refImage = img;
+        this.refExample = -1;  // 커스텀 이미지 모드
+        document.getElementById('example-select').value = '-1';
+        this.zoomFit('reference');
+        this.renderReference();
+      };
+      img.onerror = () => {
+        alert('이미지를 불러올 수 없습니다. 다른 파일을 선택해 주세요.');
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  // ====================================================================
+  // 레퍼런스 패널 렌더링
+  // ====================================================================
+  renderReference() {
+    const ctx = this.refCtx;
+    const canvas = this.refCanvas;
+    const dpr = window.devicePixelRatio || 1;
+    const w = this.logicalW;
+    const h = this.logicalH;
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // 흰색 배경
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.save();
+    // DPR + 줌/패닝 변환 적용
+    ctx.setTransform(
+      dpr * this.refZoom.scale, 0,
+      0, dpr * this.refZoom.scale,
+      this.refZoom.panX * dpr,
+      this.refZoom.panY * dpr
+    );
+
+    if (this.refExample >= 0) {
+      // 내장 예제 그리기
+      this.examples[this.refExample].draw(ctx, w, h);
+    } else if (this.refImage) {
+      // 커스텀 이미지 — contain 방식으로 중앙 배치
+      const scale = Math.min(w / this.refImage.width, h / this.refImage.height);
+      const iw = this.refImage.width * scale;
+      const ih = this.refImage.height * scale;
+      const x = (w - iw) / 2;
+      const y = (h - ih) / 2;
+      ctx.drawImage(this.refImage, x, y, iw, ih);
+    }
+    ctx.restore();
+  }
+
+  // ====================================================================
+  // 드로잉 캔버스 렌더링 (오프스크린 → 화면)
+  // ====================================================================
+  renderDrawing() {
+    const ctx = this.drawCtx;
+    const canvas = this.drawCanvas;
+    const dpr = window.devicePixelRatio || 1;
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    ctx.save();
+    ctx.setTransform(
+      dpr * this.drawZoom.scale, 0,
+      0, dpr * this.drawZoom.scale,
+      this.drawZoom.panX * dpr,
+      this.drawZoom.panY * dpr
+    );
+    // 오프스크린 캔버스를 그대로 그리기 (drawImage는 transform을 따름)
+    ctx.drawImage(this.offscreen, 0, 0);
+    ctx.restore();
+  }
+
+  // ====================================================================
+  // 배경 이미지 렌더링
+  // ====================================================================
+  renderBackground() {
+    const ctx = this.bgCtx;
+    const canvas = this.bgCanvas;
+    const dpr = window.devicePixelRatio || 1;
+    const w = this.logicalW;
+    const h = this.logicalH;
+
+    // 항상 흰색 바탕을 먼저 채움 → 드로잉 캔버스의 투명 영역에서 보이는 배경
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    if (this.bgImage && this.bgVisible) {
+      ctx.save();
+      ctx.setTransform(
+        dpr * this.drawZoom.scale, 0,
+        0, dpr * this.drawZoom.scale,
+        this.drawZoom.panX * dpr,
+        this.drawZoom.panY * dpr
+      );
+      ctx.globalAlpha = this.bgOpacity;
+
+      // contain 방식으로 중앙 배치
+      const scale = Math.min(w / this.bgImage.width, h / this.bgImage.height);
+      const iw = this.bgImage.width * scale;
+      const ih = this.bgImage.height * scale;
+      const x = (w - iw) / 2;
+      const y = (h - ih) / 2;
+      ctx.drawImage(this.bgImage, x, y, iw, ih);
+
+      ctx.globalAlpha = 1.0;
+      ctx.restore();
+    }
+  }
+
+  // ====================================================================
+  // 실행취소 스냅샷 저장
+  // ====================================================================
+  saveState() {
+    // 오프스크린의 현재 상태를 ImageData로 저장
+    const imageData = this.offscreenCtx.getImageData(0, 0, this.offscreen.width, this.offscreen.height);
+    this.undoStack.push(imageData);
+    if (this.undoStack.length > this.maxUndo) {
+      this.undoStack.shift();
+    }
+    // 다시실행 스택 초기화
+    this.redoStack = [];
+  }
+
+  // ====================================================================
+  // 실행취소
+  // ====================================================================
+  undo() {
+    if (this.undoStack.length <= 1) return; // 최소 하나는 유지 (초기 상태)
+
+    // 현재 상태를 다시실행 스택에 저장
+    const current = this.offscreenCtx.getImageData(0, 0, this.offscreen.width, this.offscreen.height);
+    this.redoStack.push(current);
+
+    // 이전 상태로 복원
+    const prev = this.undoStack.pop();
+    this.offscreenCtx.putImageData(prev, 0, 0);
+
+    this.renderDrawing();
+  }
+
+  // ====================================================================
+  // 다시실행
+  // ====================================================================
+  redo() {
+    if (this.redoStack.length === 0) return;
+
+    // 현재 상태를 실행취소 스택에 저장
+    const current = this.offscreenCtx.getImageData(0, 0, this.offscreen.width, this.offscreen.height);
+    this.undoStack.push(current);
+
+    // 다시실행 상태로 복원
+    const next = this.redoStack.pop();
+    this.offscreenCtx.putImageData(next, 0, 0);
+
+    this.renderDrawing();
+  }
+
+  // ====================================================================
+  // 전체 지우기 (드로잉만, 배경 이미지 유지)
+  // ====================================================================
+  clearCanvas() {
+    this.offscreenCtx.clearRect(0, 0, this.offscreen.width, this.offscreen.height);
+    this.saveState();
+    this.renderDrawing();
+  }
+
+  // ====================================================================
+  // 이벤트 바인딩
+  // ====================================================================
+  bindEvents() {
+    // ---- 레퍼런스 이미지 업로드 ----
+    const refFileInput = document.getElementById('ref-file-input');
+    document.getElementById('btn-load-reference').addEventListener('click', () => refFileInput.click());
+    refFileInput.addEventListener('change', (e) => {
+      if (e.target.files[0]) this.loadReferenceImage(e.target.files[0]);
+      refFileInput.value = '';
+    });
+
+    // 레퍼런스 패널 드래그 앤 드롭
+    this.refContainer.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'copy';
+      this.refContainer.classList.add('drag-over');
+    });
+    this.refContainer.addEventListener('dragleave', () => {
+      this.refContainer.classList.remove('drag-over');
+    });
+    this.refContainer.addEventListener('drop', (e) => {
+      e.preventDefault();
+      this.refContainer.classList.remove('drag-over');
+      const file = e.dataTransfer.files[0];
+      if (file && file.type.startsWith('image/')) {
+        this.loadReferenceImage(file);
+      }
+    });
+
+    // ---- 레퍼런스 패널 패닝 (마우스 드래그) ----
+    this.refContainer.addEventListener('mousedown', (e) => {
+      // 캔버스 자체를 클릭했을 때만 패닝 (버튼 등 제외)
+      if (e.target !== this.refCanvas && e.target !== this.refContainer) return;
+      this.isPanning = true;
+      this.panStart = { x: e.clientX - this.refZoom.panX, y: e.clientY - this.refZoom.panY };
+      this.refContainer.style.cursor = 'grabbing';
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!this.isPanning && !this.isDrawing) return;
+
+      if (this.isPanning && this.panStart) {
+        // 레퍼런스 패널 패닝
+        this.refZoom.panX = e.clientX - this.panStart.x;
+        this.refZoom.panY = e.clientY - this.panStart.y;
+        this.updateZoomDisplay('reference');
+        this.renderReference();
+      }
+
+      if (this.isDrawing) {
+        this.handleDrawMove(e);
+      }
+    });
+
+    window.addEventListener('mouseup', (e) => {
+      if (this.isPanning) {
+        this.isPanning = false;
+        this.panStart = null;
+        this.refContainer.style.cursor = '';
+      }
+      // 드로잉 종료는 handleDrawEnd에서 별도 처리하지만 안전장치
+    });
+
+    // ---- 드로잉 캔버스 이벤트 ----
+    this.drawCanvas.addEventListener('pointerdown', (e) => this.handleDrawStart(e));
+    this.drawCanvas.addEventListener('pointermove', (e) => this.handleDrawMove(e));
+    window.addEventListener('pointerup', (e) => this.handleDrawEnd(e));
+    window.addEventListener('pointerleave', (e) => this.handleDrawEnd(e));
+
+    // 드로잉 패널 휠 줌
+    this.drawContainer.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      this.handleWheelZoom(e, 'drawing');
+    }, { passive: false });
+
+    // 레퍼런스 패널 휠 줌
+    this.refContainer.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      this.handleWheelZoom(e, 'reference');
+    }, { passive: false });
+
+    // ---- 배경 이미지 로드 ----
+    const bgFileInput = document.getElementById('bg-file-input');
+    document.getElementById('btn-bg-load').addEventListener('click', () => bgFileInput.click());
+    bgFileInput.addEventListener('change', (e) => {
+      if (e.target.files[0]) this.loadBackgroundImage(e.target.files[0]);
+      bgFileInput.value = '';
+    });
+
+    // 드로잉 패널 드래그 앤 드롭 (배경 이미지)
+    this.drawContainer.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'copy';
+      this.drawContainer.classList.add('drag-over');
+    });
+    this.drawContainer.addEventListener('dragleave', () => {
+      this.drawContainer.classList.remove('drag-over');
+    });
+    this.drawContainer.addEventListener('drop', (e) => {
+      e.preventDefault();
+      this.drawContainer.classList.remove('drag-over');
+      const file = e.dataTransfer.files[0];
+      if (file && file.type.startsWith('image/')) {
+        this.loadBackgroundImage(file);
+      }
+    });
+
+    // 배경 이미지 컨트롤
+    document.getElementById('btn-bg-copy-ref').addEventListener('click', () => this.copyReferenceToBackground());
+    document.getElementById('btn-bg-toggle').addEventListener('click', () => this.toggleBackground());
+    document.getElementById('bg-opacity-slider').addEventListener('input', (e) => {
+      this.setBackgroundOpacity(parseInt(e.target.value) / 100);
+    });
+    document.getElementById('btn-bg-remove').addEventListener('click', () => this.removeBackground());
+
+    // ---- 도구 버튼 ----
+    document.getElementById('btn-pencil').addEventListener('click', () => this.setTool('pencil'));
+    document.getElementById('btn-eraser').addEventListener('click', () => this.setTool('eraser'));
+
+    // ---- 선 굵기 슬라이더 ----
+    const lwSlider = document.getElementById('line-width-slider');
+    lwSlider.addEventListener('input', () => {
+      this.lineWidth = parseFloat(lwSlider.value);
+      document.getElementById('line-width-val').textContent = this.lineWidth + 'px';
+    });
+
+    // ---- 액션 버튼 ----
+    document.getElementById('btn-undo').addEventListener('click', () => this.undo());
+    document.getElementById('btn-redo').addEventListener('click', () => this.redo());
+    document.getElementById('btn-clear').addEventListener('click', () => this.clearCanvas());
+    document.getElementById('btn-save').addEventListener('click', () => this.saveDrawing());
+    document.getElementById('btn-compare').addEventListener('click', () => this.enterCompareMode());
+    document.getElementById('btn-exit-compare').addEventListener('click', () => this.exitCompareMode());
+
+    // 다시 그리기 버튼 (비교 모드에서 드로잉 초기화 후 복귀)
+    document.getElementById('btn-redraw').addEventListener('click', () => {
+      this.clearCanvas();
+      this.exitCompareMode();
+    });
+
+    // ---- 스페이스바 패닝 (키보드) ----
+    document.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' && !e.repeat && !this.isCompareMode) {
+        e.preventDefault();
+        if (!this.isDrawing) {
+          this.spaceHeld = true;
+          this.preSpaceTool = this.currentTool;
+          this.setTool('hand');
+          this.drawContainer.classList.add('panning');
+        }
+      }
+    });
+    document.addEventListener('keyup', (e) => {
+      if (e.code === 'Space' && this.spaceHeld) {
+        this.spaceHeld = false;
+        this.setTool(this.preSpaceTool);
+        this.drawContainer.classList.remove('panning');
+        this.isPanning = false;
+      }
+    });
+
+    // ---- 피드백 별점 ----
+    document.querySelectorAll('#star-rating .star').forEach(star => {
+      star.addEventListener('click', () => {
+        this.feedbackStars = parseInt(star.dataset.star);
+        this.updateStarDisplay();
+      });
+    });
+  }
+
+  // ====================================================================
+  // 줌 컨트롤 바인딩
+  // ====================================================================
+  bindZoomControls() {
+    // --- 레퍼런스 패널 ---
+    document.getElementById('ref-zoom-in').addEventListener('click', () => this.zoomIn('reference'));
+    document.getElementById('ref-zoom-out').addEventListener('click', () => this.zoomOut('reference'));
+    document.getElementById('ref-zoom-fit').addEventListener('click', () => this.zoomFit('reference'));
+    document.getElementById('ref-zoom-slider').addEventListener('input', (e) => {
+      this.setZoom('reference', parseInt(e.target.value) / 100);
+    });
+
+    // --- 드로잉 패널 ---
+    document.getElementById('draw-zoom-in').addEventListener('click', () => this.zoomIn('drawing'));
+    document.getElementById('draw-zoom-out').addEventListener('click', () => this.zoomOut('drawing'));
+    document.getElementById('draw-zoom-fit').addEventListener('click', () => this.zoomFit('drawing'));
+    document.getElementById('draw-zoom-slider').addEventListener('input', (e) => {
+      this.setZoom('drawing', parseInt(e.target.value) / 100);
+    });
+  }
+
+  // ====================================================================
+  // 비교 모드 컨트롤 바인딩
+  // ====================================================================
+  bindCompareControls() {
+    // 모드 선택 버튼
+    document.querySelectorAll('#compare-controls .mode-btns .btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#compare-controls .mode-btns .btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        this.compareMode = btn.dataset.mode;
+        this.applyCompareMode();
+      });
+    });
+
+    // 투명도 슬라이더
+    const opacitySlider = document.getElementById('cmp-opacity-slider');
+    opacitySlider.addEventListener('input', () => {
+      this.compareOpacity = parseInt(opacitySlider.value) / 100;
+      document.getElementById('cmp-opacity-val').textContent = Math.round(this.compareOpacity * 100) + '%';
+      if (this.compareMode === 'overlay') {
+        this.renderCompareOverlay();
+      }
+    });
+
+    // 슬라이더 비교 핸들 드래그
+    this.compareHandle.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      const onMove = (ev) => {
+        const rect = this.overlayCanvas.getBoundingClientRect();
+        this.sliderSplitX = Math.max(0.05, Math.min(0.95, (ev.clientX - rect.left) / rect.width));
+        this.renderCompareOverlay();
+      };
+      const onUp = () => {
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+      };
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+    });
+  }
+
+  // ====================================================================
+  // 도구 설정
+  // ====================================================================
+  setTool(tool) {
+    this.currentTool = tool;
+
+    // 버튼 활성화 상태 업데이트
+    document.getElementById('btn-pencil').classList.toggle('active', tool === 'pencil');
+    document.getElementById('btn-eraser').classList.toggle('active', tool === 'eraser');
+
+    // 커서 스타일
+    if (tool === 'hand') {
+      this.drawCanvas.style.cursor = 'grab';
+    } else if (tool === 'eraser') {
+      this.drawCanvas.style.cursor = 'cell';  // 십자형 + 원형 지우개 느낌
+    } else {
+      this.drawCanvas.style.cursor = 'crosshair';
+    }
+  }
+
+  // ====================================================================
+  // 화면 좌표 → 논리 캔버스 좌표 변환 (줌/패닝 보정)
+  // ====================================================================
+  screenToLogical(clientX, clientY) {
+    const rect = this.drawCanvas.getBoundingClientRect();
+    const zoom = this.drawZoom;
+
+    // CSS 좌표를 논리 좌표로 변환
+    const cssX = clientX - rect.left;
+    const cssY = clientY - rect.top;
+
+    return {
+      x: (cssX - zoom.panX) / zoom.scale,
+      y: (cssY - zoom.panY) / zoom.scale
+    };
+  }
+
+  // ====================================================================
+  // 드로잉 시작
+  // ====================================================================
+  handleDrawStart(e) {
+    if (this.isCompareMode) return;
+    if (this.currentTool === 'hand') {
+      // 패닝 시작
+      this.isPanning = true;
+      this.panStart = { x: e.clientX - this.drawZoom.panX, y: e.clientY - this.drawZoom.panY };
+      this.drawCanvas.style.cursor = 'grabbing';
+      return;
+    }
+
+    e.preventDefault();
+    this.isDrawing = true;
+
+    const pos = this.screenToLogical(e.clientX, e.clientY);
+
+    // 지우개 모드일 때는 eraser 속성 사용
+    if (this.currentTool === 'eraser') {
+      this.offscreenCtx.globalCompositeOperation = 'destination-out';
+      this.offscreenCtx.lineWidth = this.lineWidth * 2; // 지우개는 조금 더 굵게
+    } else {
+      this.offscreenCtx.globalCompositeOperation = 'source-over';
+      this.offscreenCtx.strokeStyle = this.strokeColor;
+      this.offscreenCtx.lineWidth = this.lineWidth;
+    }
+
+    this.offscreenCtx.lineCap = 'round';
+    this.offscreenCtx.lineJoin = 'round';
+
+    // 첫 점은 dot으로 찍기
+    this.offscreenCtx.beginPath();
+    this.offscreenCtx.arc(pos.x, pos.y, this.offscreenCtx.lineWidth / 2, 0, Math.PI * 2);
+    this.offscreenCtx.fillStyle = this.currentTool === 'eraser' ? 'rgba(0,0,0,1)' : this.strokeColor;
+    this.offscreenCtx.fill();
+
+    this.offscreenCtx.beginPath();
+    this.offscreenCtx.moveTo(pos.x, pos.y);
+
+    this.lastPoint = pos;
+    this.renderDrawing();
+  }
+
+  // ====================================================================
+  // 드로잉 중 마우스/터치 이동
+  // ====================================================================
+  handleDrawMove(e) {
+    if (this.isCompareMode) return;
+
+    // 패닝 처리
+    if (this.isPanning && this.panStart) {
+      if (this.currentTool === 'hand' || this.spaceHeld) {
+        this.drawZoom.panX = e.clientX - this.panStart.x;
+        this.drawZoom.panY = e.clientY - this.panStart.y;
+        this.updateZoomDisplay('drawing');
+        this.renderBackground();
+        this.renderDrawing();
+        return;
+      }
+    }
+
+    if (!this.isDrawing) return;
+    e.preventDefault();
+
+    const pos = this.screenToLogical(e.clientX, e.clientY);
+
+    if (!this.lastPoint) {
+      this.lastPoint = pos;
+      return;
+    }
+
+    // 부드러운 곡선 보간 (중간점 quadratic curve)
+    const midX = (this.lastPoint.x + pos.x) / 2;
+    const midY = (this.lastPoint.y + pos.y) / 2;
+
+    this.offscreenCtx.quadraticCurveTo(this.lastPoint.x, this.lastPoint.y, midX, midY);
+    this.offscreenCtx.stroke();
+
+    this.offscreenCtx.beginPath();
+    this.offscreenCtx.moveTo(midX, midY);
+
+    this.lastPoint = pos;
+    this.renderDrawing();
+  }
+
+  // ====================================================================
+  // 드로잉 종료
+  // ====================================================================
+  handleDrawEnd(e) {
+    // 패닝 종료
+    if (this.isPanning) {
+      this.isPanning = false;
+      this.panStart = null;
+      if (this.currentTool === 'hand') {
+        this.drawCanvas.style.cursor = 'grab';
+      }
+      return;
+    }
+
+    if (!this.isDrawing) return;
+    this.isDrawing = false;
+    this.offscreenCtx.closePath();
+
+    // 그리기 속성 초기화
+    this.offscreenCtx.globalCompositeOperation = 'source-over';
+    this.lastPoint = null;
+
+    // 상태 저장 (실행취소용)
+    this.saveState();
+    this.renderDrawing();
+  }
+
+  // ====================================================================
+  // 줌 설정
+  // ====================================================================
+  setZoom(panel, scale) {
+    const zoom = panel === 'reference' ? this.refZoom : this.drawZoom;
+    zoom.scale = Math.max(0.25, Math.min(4.0, scale));
+    this.updateZoomDisplay(panel);
+
+    if (panel === 'reference') {
+      this.renderReference();
+    } else {
+      this.renderBackground();
+      this.renderDrawing();
+    }
+  }
+
+  zoomIn(panel) {
+    const zoom = panel === 'reference' ? this.refZoom : this.drawZoom;
+    this.setZoom(panel, zoom.scale + 0.1);
+  }
+
+  zoomOut(panel) {
+    const zoom = panel === 'reference' ? this.refZoom : this.drawZoom;
+    this.setZoom(panel, zoom.scale - 0.1);
+  }
+
+  zoomFit(panel) {
+    const zoom = panel === 'reference' ? this.refZoom : this.drawZoom;
+    zoom.scale = 1.0;
+    zoom.panX = 0;
+    zoom.panY = 0;
+    this.updateZoomDisplay(panel);
+
+    if (panel === 'reference') {
+      this.renderReference();
+    } else {
+      this.renderBackground();
+      this.renderDrawing();
+    }
+  }
+
+  // ====================================================================
+  // 마우스 휠 줌
+  // ====================================================================
+  handleWheelZoom(e, panel) {
+    e.preventDefault();
+    const zoom = panel === 'reference' ? this.refZoom : this.drawZoom;
+    const delta = e.deltaY > 0 ? -0.1 : 0.1;
+    const oldScale = zoom.scale;
+    const newScale = Math.max(0.25, Math.min(4.0, oldScale + delta));
+
+    // 마우스 커서 위치를 줌 중심점으로 사용
+    const container = panel === 'reference' ? this.refContainer : this.drawContainer;
+    const rect = container.getBoundingClientRect();
+    const mouseX = e.clientX - rect.left;
+    const mouseY = e.clientY - rect.top;
+
+    // 패닝 보정 (커서 위치가 고정되도록)
+    zoom.panX = mouseX - (mouseX - zoom.panX) * (newScale / oldScale);
+    zoom.panY = mouseY - (mouseY - zoom.panY) * (newScale / oldScale);
+    zoom.scale = newScale;
+
+    this.updateZoomDisplay(panel);
+
+    if (panel === 'reference') {
+      this.renderReference();
+    } else {
+      this.renderBackground();
+      this.renderDrawing();
+    }
+  }
+
+  // ====================================================================
+  // 줌 UI 표시 업데이트
+  // ====================================================================
+  updateZoomDisplay(panel) {
+    const zoom = panel === 'reference' ? this.refZoom : this.drawZoom;
+    const prefix = panel === 'reference' ? 'ref' : 'draw';
+
+    const valueEl = document.getElementById(`${prefix}-zoom-value`);
+    const sliderEl = document.getElementById(`${prefix}-zoom-slider`);
+
+    const percent = Math.round(zoom.scale * 100);
+    if (valueEl) valueEl.textContent = percent + '%';
+    if (sliderEl) sliderEl.value = percent;
+  }
+
+  // ====================================================================
+  // 배경 이미지 로드
+  // ====================================================================
+  loadBackgroundImage(file) {
+    if (!file || !file.type.startsWith('image/')) {
+      alert('이미지 파일만 업로드할 수 있습니다.');
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        this.bgImage = img;
+        this.bgVisible = true;
+        document.getElementById('btn-bg-toggle').textContent = '👁';
+        this.renderBackground();
+      };
+      img.onerror = () => {
+        alert('배경 이미지를 불러올 수 없습니다.');
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  // ====================================================================
+  // 레퍼런스를 드로잉 배경으로 복사
+  // ====================================================================
+  copyReferenceToBackground() {
+    // 레퍼런스 캔버스의 현재 내용을 이미지로 변환
+    const dataUrl = this.refCanvas.toDataURL('image/png');
+    const img = new Image();
+    img.onload = () => {
+      this.bgImage = img;
+      this.bgVisible = true;
+      document.getElementById('btn-bg-toggle').textContent = '👁';
+      this.renderBackground();
+    };
+    img.src = dataUrl;
+  }
+
+  // ====================================================================
+  // 배경 이미지 표시/숨기기 토글
+  // ====================================================================
+  toggleBackground() {
+    this.bgVisible = !this.bgVisible;
+    const btn = document.getElementById('btn-bg-toggle');
+    btn.textContent = this.bgVisible ? '👁' : '🚫';
+    this.renderBackground();
+  }
+
+  // ====================================================================
+  // 배경 이미지 투명도 설정
+  // ====================================================================
+  setBackgroundOpacity(opacity) {
+    this.bgOpacity = Math.max(0, Math.min(1, opacity));
+    this.renderBackground();
+  }
+
+  // ====================================================================
+  // 배경 이미지 제거
+  // ====================================================================
+  removeBackground() {
+    this.bgImage = null;
+    this.bgVisible = false;
+    document.getElementById('btn-bg-toggle').textContent = '👁';
+    this.renderBackground();
+  }
+
+  // ====================================================================
+  // 비교 모드 진입
+  // ====================================================================
+  enterCompareMode() {
+    this.isCompareMode = true;
+    this.compareOverlay.classList.add('visible');
+
+    // 레퍼런스 평면 스냅샷 캡처 (비교용, 줌 1.0)
+    this.captureReferenceFlat();
+
+    // 오버레이 캔버스 크기 설정
+    this.setupOverlayCanvas();
+
+    // 기본 모드: 반투명 오버레이
+    this.compareMode = 'overlay';
+    document.querySelectorAll('#compare-controls .mode-btns .btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('cmp-mode-overlay').classList.add('active');
+    this.compareHandle.classList.add('hidden');
+
+    // 투명도 슬라이더 표시
+    this.toggleOpacitySlider(true);
+
+    this.renderCompareOverlay();
+
+    // 휠 줌 비활성화 (비교 모드에서는 오버레이에 고정)
+  }
+
+  // ====================================================================
+  // 비교 모드 종료
+  // ====================================================================
+  exitCompareMode() {
+    this.isCompareMode = false;
+    this.compareOverlay.classList.remove('visible');
+
+    // 깜빡이기 타이머 정리
+    if (this.blinkTimer) {
+      clearInterval(this.blinkTimer);
+      this.blinkTimer = null;
+    }
+
+    this.compareHandle.classList.add('hidden');
+  }
+
+  // ====================================================================
+  // 오버레이 캔버스 크기 설정
+  // ====================================================================
+  setupOverlayCanvas() {
+    const wrap = document.getElementById('compare-canvas-wrap');
+    const rect = wrap.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+
+    // 논리 크기에 비율 유지하며 맞추기
+    const w = this.logicalW;
+    const h = this.logicalH;
+    const scale = Math.min(rect.width / w, rect.height / h);
+
+    this.overlayCanvas.width  = w * dpr;
+    this.overlayCanvas.height = h * dpr;
+    this.overlayCanvas.style.width  = (w * scale) + 'px';
+    this.overlayCanvas.style.height = (h * scale) + 'px';
+  }
+
+  // ====================================================================
+  // 비교 오버레이 렌더링
+  // ====================================================================
+  renderCompareOverlay() {
+    const ctx = this.overlayCtx;
+    const canvas = this.overlayCanvas;
+    const dpr = window.devicePixelRatio || 1;
+    const w = this.logicalW;
+    const h = this.logicalH;
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    switch (this.compareMode) {
+      case 'overlay':
+        this.renderOverlayMode(ctx, w, h, dpr);
+        break;
+      case 'slider':
+        this.renderSliderMode(ctx, w, h, dpr);
+        break;
+      case 'blink':
+        this.renderBlinkFrame(ctx, w, h, dpr);
+        break;
+      case 'sidebyside':
+        this.renderSideBySide(ctx, w, h, dpr);
+        break;
+    }
+  }
+
+  // ====================================================================
+  // 레퍼런스 평면 스냅샷 캡처 (줌 1.0, 비교용)
+  // ====================================================================
+  captureReferenceFlat() {
+    const w = this.logicalW;
+    const h = this.logicalH;
+    const dpr = window.devicePixelRatio || 1;
+
+    if (!this._refFlatCanvas) {
+      this._refFlatCanvas = document.createElement('canvas');
+      this._refFlatCtx = this._refFlatCanvas.getContext('2d');
+    }
+    this._refFlatCanvas.width = w * dpr;
+    this._refFlatCanvas.height = h * dpr;
+
+    const ctx = this._refFlatCtx;
+    ctx.clearRect(0, 0, w * dpr, h * dpr);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, w * dpr, h * dpr);
+
+    ctx.save();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    if (this.refExample >= 0) {
+      this.examples[this.refExample].draw(ctx, w, h);
+    } else if (this.refImage) {
+      const scale = Math.min(w / this.refImage.width, h / this.refImage.height);
+      const iw = this.refImage.width * scale;
+      const ih = this.refImage.height * scale;
+      const x = (w - iw) / 2;
+      const y = (h - ih) / 2;
+      ctx.drawImage(this.refImage, x, y, iw, ih);
+    }
+    ctx.restore();
+  }
+
+  // ====================================================================
+  // 반투명 오버레이 모드
+  // ====================================================================
+  renderOverlayMode(ctx, w, h, dpr) {
+    ctx.save();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    // 오프스크린이 투명하므로 흰색 배경을 먼저 채움
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, w, h);
+
+    // 1. 사용자 드로잉 (불투명)
+    ctx.globalAlpha = 1.0;
+    ctx.drawImage(this.offscreen, 0, 0, w, h);
+
+    // 2. 레퍼런스 이미지 (반투명 + 빨간 틴트)
+    ctx.globalAlpha = this.compareOpacity;
+    // 미리 캡처된 평면 레퍼런스 사용
+    ctx.drawImage(this._refFlatCanvas, 0, 0, w, h);
+
+    // 빨간 틴트 오버레이로 레퍼런스임을 시각적으로 구분
+    ctx.fillStyle = 'rgba(231, 76, 60, 0.25)';
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.globalAlpha = 1.0;
+    ctx.restore();
+  }
+
+  // ====================================================================
+  // 좌우 슬라이더 비교 모드
+  // ====================================================================
+  renderSliderMode(ctx, w, h, dpr) {
+    this.compareHandle.classList.remove('hidden');
+    this.toggleOpacitySlider(false);
+
+    const splitX = Math.floor(w * this.sliderSplitX);
+
+    ctx.save();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    // 배경을 흰색으로 채움
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, w, h);
+
+    // 왼쪽: 레퍼런스 (평면 스냅샷 사용)
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, splitX, h);
+    ctx.clip();
+    ctx.drawImage(this._refFlatCanvas, 0, 0, w, h);
+
+    // 약간의 파란 틴트로 구분
+    ctx.fillStyle = 'rgba(52, 152, 219, 0.15)';
+    ctx.fillRect(0, 0, splitX, h);
+    ctx.restore();
+
+    // 오른쪽: 사용자 드로잉
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(splitX, 0, w - splitX, h);
+    ctx.clip();
+    ctx.drawImage(this.offscreen, 0, 0, w, h);
+    ctx.restore();
+
+    // 분할선
+    ctx.strokeStyle = '#6c5ce7';
+    ctx.lineWidth = 3;
+    ctx.setLineDash([8, 6]);
+    ctx.beginPath();
+    ctx.moveTo(splitX, 0);
+    ctx.lineTo(splitX, h);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // 핸들 위치 업데이트
+    const wrapRect = document.getElementById('compare-canvas-wrap').getBoundingClientRect();
+    const canvasRect = this.overlayCanvas.getBoundingClientRect();
+    const handleX = canvasRect.left - wrapRect.left + (splitX / w) * canvasRect.width;
+    this.compareHandle.style.left = handleX + 'px';
+
+    ctx.restore();
+  }
+
+  // ====================================================================
+  // 깜빡이기(Blink) 모드
+  // ====================================================================
+  renderBlinkFrame(ctx, w, h, dpr) {
+    this.toggleOpacitySlider(false);
+
+    ctx.save();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    // 배경을 흰색으로 채움
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, w, h);
+
+    if (this.blinkShowRef) {
+      // 레퍼런스 표시 (평면 스냅샷 사용)
+      ctx.drawImage(this._refFlatCanvas, 0, 0, w, h);
+      ctx.fillStyle = 'rgba(231, 76, 60, 0.2)';
+      ctx.fillRect(0, 0, w, h);
+    } else {
+      // 사용자 드로잉 표시
+      ctx.drawImage(this.offscreen, 0, 0, w, h);
+    }
+
+    ctx.restore();
+  }
+
+  // ====================================================================
+  // 나란히 보기
+  // ====================================================================
+  renderSideBySide(ctx, w, h, dpr) {
+    this.toggleOpacitySlider(false);
+
+    const halfW = Math.floor(w / 2);
+
+    ctx.save();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    // 배경을 흰색으로 채움
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, w, h);
+
+    // 왼쪽 절반: 레퍼런스 (평면 스냅샷 사용)
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, halfW, h);
+    ctx.clip();
+    ctx.drawImage(this._refFlatCanvas, 0, 0, w, h, 0, 0, halfW, h);
+    ctx.restore();
+
+    // 오른쪽 절반: 사용자 드로잉
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(halfW, 0, halfW, h);
+    ctx.clip();
+    ctx.drawImage(this.offscreen, 0, 0, w, h, halfW, 0, halfW, h);
+    ctx.restore();
+
+    // 구분선
+    ctx.strokeStyle = '#6c5ce7';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(halfW, 0);
+    ctx.lineTo(halfW, h);
+    ctx.stroke();
+
+    // 레이블
+    ctx.font = '14px "Segoe UI", sans-serif';
+    ctx.fillStyle = 'rgba(255,255,255,0.8)';
+    ctx.textAlign = 'center';
+    ctx.fillText('레퍼런스', halfW / 2, 24);
+    ctx.fillText('내 드로잉', halfW + halfW / 2, 24);
+
+    ctx.restore();
+  }
+
+  // ====================================================================
+  // 비교 모드 전환 적용
+  // ====================================================================
+  applyCompareMode() {
+    // 깜빡이기 타이머 정리
+    if (this.blinkTimer) {
+      clearInterval(this.blinkTimer);
+      this.blinkTimer = null;
+    }
+
+    switch (this.compareMode) {
+      case 'overlay':
+        this.compareHandle.classList.add('hidden');
+        this.toggleOpacitySlider(true);
+        break;
+      case 'slider':
+        this.sliderSplitX = 0.5; // 중앙에서 시작
+        this.toggleOpacitySlider(false);
+        // 핸들은 renderSliderMode에서 표시
+        break;
+      case 'blink':
+        this.compareHandle.classList.add('hidden');
+        this.toggleOpacitySlider(false);
+        // 0.5초 간격 깜빡이기
+        this.blinkShowRef = true;
+        this.renderCompareOverlay();
+        this.blinkTimer = setInterval(() => {
+          this.blinkShowRef = !this.blinkShowRef;
+          this.renderCompareOverlay();
+        }, 500);
+        break;
+      case 'sidebyside':
+        this.compareHandle.classList.add('hidden');
+        this.toggleOpacitySlider(false);
+        break;
+    }
+
+    this.renderCompareOverlay();
+  }
+
+  // ====================================================================
+  // 투명도 슬라이더 표시/숨기기
+  // ====================================================================
+  toggleOpacitySlider(show) {
+    const slider = document.getElementById('cmp-opacity-slider');
+    const label = document.getElementById('cmp-opacity-label');
+    const val = document.getElementById('cmp-opacity-val');
+    if (show) {
+      slider.style.display = '';
+      label.style.display = '';
+      val.style.display = '';
+    } else {
+      slider.style.display = 'none';
+      label.style.display = 'none';
+      val.style.display = 'none';
+    }
+  }
+
+  // ====================================================================
+  // 별점 표시 업데이트
+  // ====================================================================
+  updateStarDisplay() {
+    document.querySelectorAll('#star-rating .star').forEach(star => {
+      const s = parseInt(star.dataset.star);
+      star.classList.toggle('active', s <= this.feedbackStars);
+    });
+  }
+
+  // ====================================================================
+  // 드로잉 PNG로 저장 (배경 이미지 제외)
+  // ====================================================================
+  saveDrawing() {
+    const link = document.createElement('a');
+    // 오프스크린 캔버스를 그대로 PNG로 내보내기
+    link.download = `drawing_${Date.now()}.png`;
+    link.href = this.offscreen.toDataURL('image/png');
+    link.click();
+  }
+
+  // ====================================================================
+  // 키보드 단축키
+  // ====================================================================
+  handleKeyboard(e) {
+    // Ctrl+Z: 실행취소
+    if (e.ctrlKey && !e.shiftKey && e.code === 'KeyZ') {
+      e.preventDefault();
+      this.undo();
+    }
+    // Ctrl+Shift+Z 또는 Ctrl+Y: 다시실행
+    if ((e.ctrlKey && e.shiftKey && e.code === 'KeyZ') || (e.ctrlKey && e.code === 'KeyY')) {
+      e.preventDefault();
+      this.redo();
+    }
+    // Escape: 비교 모드 종료
+    if (e.code === 'Escape' && this.isCompareMode) {
+      e.preventDefault();
+      this.exitCompareMode();
+    }
+  }
+
+  // ====================================================================
+  // ─── 내장 예제 드로잉 함수 ───
+  // ====================================================================
+
+  /** 별 모양 */
+  drawStarExample(ctx, w, h) {
+    const cx = w / 2, cy = h / 2;
+    const outerR = Math.min(w, h) * 0.35;
+    const innerR = outerR * 0.4;
+    const spikes = 5;
+
+    let rot = Math.PI / 2 * 3; // 위쪽 시작
+    const step = Math.PI / spikes;
+
+    ctx.strokeStyle = '#333';
+    ctx.lineWidth = 4;
+    ctx.fillStyle = '#ffd700';
+
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - outerR);
+    for (let i = 0; i < spikes; i++) {
+      ctx.lineTo(cx + Math.cos(rot) * outerR, cy + Math.sin(rot) * outerR);
+      rot += step;
+      ctx.lineTo(cx + Math.cos(rot) * innerR, cy + Math.sin(rot) * innerR);
+      rot += step;
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  /** 하트 모양 */
+  drawHeartExample(ctx, w, h) {
+    const cx = w / 2, cy = h / 2 + h * 0.05;
+    const s = Math.min(w, h) * 0.22;
+
+    ctx.strokeStyle = '#e74c3c';
+    ctx.lineWidth = 4;
+    ctx.fillStyle = '#ff6b6b';
+
+    ctx.beginPath();
+    ctx.moveTo(cx, cy + s * 1.2);
+    // 왼쪽 곡선
+    ctx.bezierCurveTo(cx - s * 2, cy - s * 0.3, cx - s, cy - s * 1.5, cx, cy - s * 0.5);
+    // 오른쪽 곡선
+    ctx.bezierCurveTo(cx + s, cy - s * 1.5, cx + s * 2, cy - s * 0.3, cx, cy + s * 1.2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  /** 고양이 실루엣 (단순화) */
+  drawCatExample(ctx, w, h) {
+    const cx = w / 2, cy = h / 2;
+    const s = Math.min(w, h) * 0.15;
+
+    ctx.strokeStyle = '#333';
+    ctx.lineWidth = 3;
+    ctx.fillStyle = '#555';
+
+    // 머리 (원)
+    ctx.beginPath();
+    ctx.arc(cx, cy - s * 1.5, s, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // 왼쪽 귀 (삼각형)
+    ctx.beginPath();
+    ctx.moveTo(cx - s * 0.8, cy - s * 2.2);
+    ctx.lineTo(cx - s * 0.3, cy - s * 3.2);
+    ctx.lineTo(cx + s * 0.1, cy - s * 2.2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // 오른쪽 귀
+    ctx.beginPath();
+    ctx.moveTo(cx + s * 0.8, cy - s * 2.2);
+    ctx.lineTo(cx + s * 0.3, cy - s * 3.2);
+    ctx.lineTo(cx - s * 0.1, cy - s * 2.2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // 몸통 (타원)
+    ctx.beginPath();
+    ctx.ellipse(cx, cy + s * 0.8, s * 1.2, s * 1.4, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // 꼬리
+    ctx.beginPath();
+    ctx.moveTo(cx + s * 0.8, cy + s * 1.8);
+    ctx.quadraticCurveTo(cx + s * 2.5, cy + s * 0.5, cx + s * 2, cy - s * 0.5);
+    ctx.lineWidth = 6;
+    ctx.stroke();
+    ctx.lineWidth = 3;
+
+    // 눈 (흰색 원)
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.arc(cx - s * 0.35, cy - s * 1.7, s * 0.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(cx + s * 0.35, cy - s * 1.7, s * 0.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 눈동자
+    ctx.fillStyle = '#000';
+    ctx.beginPath();
+    ctx.arc(cx - s * 0.3, cy - s * 1.65, s * 0.08, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(cx + s * 0.4, cy - s * 1.65, s * 0.08, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 코
+    ctx.fillStyle = '#ff9999';
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - s * 1.3);
+    ctx.lineTo(cx - s * 0.12, cy - s * 1.15);
+    ctx.lineTo(cx + s * 0.12, cy - s * 1.15);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  /** 나무 (단순화) */
+  drawTreeExample(ctx, w, h) {
+    const cx = w / 2, cy = h / 2;
+    const s = Math.min(w, h) * 0.12;
+
+    ctx.strokeStyle = '#333';
+    ctx.lineWidth = 3;
+
+    // 줄기 (사각형)
+    ctx.fillStyle = '#8B4513';
+    ctx.fillRect(cx - s * 0.5, cy + s * 1.0, s, s * 2.5);
+    ctx.strokeRect(cx - s * 0.5, cy + s * 1.0, s, s * 2.5);
+
+    // 잎 (원 3개 — 삼각형 배치)
+    ctx.fillStyle = '#27ae60';
+    ctx.beginPath();
+    ctx.arc(cx, cy - s * 0.5, s * 1.8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#2ecc71';
+    ctx.beginPath();
+    ctx.arc(cx - s * 1.0, cy + s * 0.2, s * 1.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(cx + s * 1.0, cy + s * 0.2, s * 1.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // 윗부분 추가
+    ctx.fillStyle = '#2ecc71';
+    ctx.beginPath();
+    ctx.arc(cx, cy - s * 1.5, s * 1.0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  /** 집 (단순화) */
+  drawHouseExample(ctx, w, h) {
+    const cx = w / 2, cy = h / 2;
+    const s = Math.min(w, h) * 0.18;
+
+    ctx.strokeStyle = '#333';
+    ctx.lineWidth = 3;
+
+    // 몸체 (사각형)
+    ctx.fillStyle = '#f5deb3';
+    ctx.fillRect(cx - s * 1.2, cy - s * 0.1, s * 2.4, s * 2.2);
+    ctx.strokeRect(cx - s * 1.2, cy - s * 0.1, s * 2.4, s * 2.2);
+
+    // 지붕 (삼각형)
+    ctx.fillStyle = '#c0392b';
+    ctx.beginPath();
+    ctx.moveTo(cx - s * 1.5, cy - s * 0.1);
+    ctx.lineTo(cx, cy - s * 2.0);
+    ctx.lineTo(cx + s * 1.5, cy - s * 0.1);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // 문
+    ctx.fillStyle = '#8B4513';
+    ctx.fillRect(cx - s * 0.25, cy + s * 0.9, s * 0.5, s * 1.2);
+    ctx.strokeRect(cx - s * 0.25, cy + s * 0.9, s * 0.5, s * 1.2);
+
+    // 문 손잡이
+    ctx.fillStyle = '#ffd700';
+    ctx.beginPath();
+    ctx.arc(cx + s * 0.12, cy + s * 1.5, s * 0.07, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 왼쪽 창문
+    ctx.fillStyle = '#87CEEB';
+    ctx.fillRect(cx - s * 1.05, cy + s * 0.2, s * 0.55, s * 0.55);
+    ctx.strokeRect(cx - s * 1.05, cy + s * 0.2, s * 0.55, s * 0.55);
+
+    // 오른쪽 창문
+    ctx.fillRect(cx + s * 0.5, cy + s * 0.2, s * 0.55, s * 0.55);
+    ctx.strokeRect(cx + s * 0.5, cy + s * 0.2, s * 0.55, s * 0.55);
+
+    // 굴뚝
+    ctx.fillStyle = '#e74c3c';
+    ctx.fillRect(cx + s * 0.4, cy - s * 2.3, s * 0.35, s * 1.0);
+    ctx.strokeRect(cx + s * 0.4, cy - s * 2.3, s * 0.35, s * 1.0);
+  }
+
+}
+
+// ====================================================================
+// 앱 시작
+// ====================================================================
+document.addEventListener('DOMContentLoaded', () => {
+  const app = new DrawingApp();
+  app.init();
+
+  // 디버깅용 전역 참조
+  window.__drawingApp = app;
+});
+
+</script>
+</body>
+</html>
